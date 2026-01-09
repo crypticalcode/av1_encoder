@@ -1,0 +1,30 @@
+# --- Python & Environment ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# --- Encoder Temporary Files ---
+# Av1an creates temp folders like .1a2b3c/
+.[0-9a-f]*/
+
+# Video intermediates
+*.mkv
+*.ivf
+*.vpy
+*.tbl
+*.log
+
+# Generated Scene Data (keep source code, ignore data)
+*_scenes.json
+temp/
+logs/
+
+# --- IDEs ---
+.vscode/
+.idea/
+
+# --- Exceptions (Keep these!) ---
+!.gitignore
+!.pre-commit-config.yaml

@@ -1,0 +1,7 @@
+scenedetect[opencv]>=0.6
+
+[:python_version < "3.11"]
+tomli
+
+[dev]
+pytest

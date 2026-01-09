@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: av1-encoder
+Version: 0.1.0
+Summary: A modular AV1an wrapper for parallel encoding.
+Requires-Python: >=3.9
+Requires-Dist: tomli; python_version < "3.11"
+Requires-Dist: scenedetect[opencv]>=0.6
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"

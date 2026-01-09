@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "av1-encoder"
+version = "0.1.0"
+description = "A modular AV1an wrapper for parallel encoding."
+requires-python = ">=3.9"
+dependencies = [
+    "tomli; python_version < '3.11'",
+    "scenedetect[opencv]>=0.6"
+]
+
+[project.scripts]
+av1-encode = "encoder.main:cli"
+
+[tool.pytest.ini_options]
+pythonpath = [ "src" ]
+
+[project.optional-dependencies]
+dev = [
+    "pytest"
+]
+
+[tool.mypy]
+python_version = "3.10"
+strict = false
+check_untyped_defs = true
+disallow_untyped_defs = false
+exclude = [
+    '(?x)(^|/|\\)\.venv(/|\\|$)',
+    '(?x)(^|/|\\)venv(/|\\|$)',
+    '(?x)(^|/|\\)bin(/|\\|$)',
+    '(?x)(^|/|\\)temp(/|\\|$)'
+]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+select = ["E", "F", "I"]

@@ -1,0 +1,6 @@
+toml
+vapoursynth
+lsmash
+ruff
+mypy
+pre-commit

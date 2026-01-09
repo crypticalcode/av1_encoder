@@ -1,0 +1,2 @@
+[console_scripts]
+av1-encode = encoder.main:cli
