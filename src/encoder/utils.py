@@ -3,6 +3,9 @@ from enum import Enum
 from pathlib import Path
 
 from .aspects import command_logger, exception_handler
+from .logging_utils import get_logger
+
+logger = get_logger(__name__)
 
 
 # Use an Enum to avoid magic strings for sanitization modes
@@ -71,21 +74,54 @@ def detect_crop(video_path: Path) -> tuple[int, int]:
 def encode_intermediate_ffv1(vpy_path: Path, output_path: Path) -> None:
     """
     Encodes a VapourSynth script to a lossless FFV1 MKV.
+    Uses vspipe to process the script and pipes raw Y4M data to ffmpeg.
     """
-    # Using the new AOP-wrapped executor
-    cmd = [
-        "vspipe", "-y", str(vpy_path), "-",
-        "|", "ffmpeg", "-i", "-", "-c:v", "ffv1", 
+    vspipe_cmd = ["vspipe", "-c", "y4m", str(vpy_path), "-"]
+    ffmpeg_cmd = [
+        "ffmpeg", "-y", "-i", "-", "-c:v", "ffv1", 
         "-coder", "1", "-context", "1", str(output_path)
     ]
     
-    # Note: Piping like this usually requires shell=True or a specialized wrapper.
-    # For now, we'll use a direct FFmpeg call that VapourSynth can also handle.
-    cmd = [
-        "ffmpeg", "-i", str(vpy_path), "-c:v", "ffv1", 
-        "-coder", "1", "-context", "1", str(output_path)
-    ]
-    execute_command(cmd)
+    logger.info("[VapourSynth] Piping %s to FFmpeg...", vpy_path.name)
+    
+    # 1. Start vspipe, capturing its error stream
+    vspipe_proc = subprocess.Popen(
+        vspipe_cmd, 
+        stdout=subprocess.PIPE, 
+        stderr=subprocess.PIPE
+    )
+    
+    # 2. Start ffmpeg, feeding it vspipe's output stream
+    pipe_stdout = vspipe_proc.stdout
+    if pipe_stdout is None:
+        raise RuntimeError("vspipe stdout was not created.")
+
+    ffmpeg_proc = subprocess.Popen(ffmpeg_cmd, stdin=pipe_stdout)
+    
+    # 3. Close vspipe stdout in this process so ffmpeg gets EOF when vspipe finishes
+    pipe_stdout.close()
+    
+    # 4. Wait for ffmpeg to finish processing
+    ffmpeg_proc.communicate()
+    
+    # 5. Read vspipe's error output (if any) and wait for it to cleanly close
+    pipe_stderr = vspipe_proc.stderr
+    if pipe_stderr is None:
+        raise RuntimeError("vspipe stderr was not created.")
+
+    vs_err = pipe_stderr.read().decode('utf-8', errors='ignore')
+    vspipe_proc.wait()
+    
+    # 6. Error Handling
+    if vspipe_proc.returncode != 0:
+        if output_path.exists():
+            output_path.unlink()
+        raise RuntimeError(f"VapourSynth Script Failed for {vpy_path.name}:\n{vs_err.strip()}")
+        
+    if ffmpeg_proc.returncode != 0:
+        if output_path.exists():
+            output_path.unlink()
+        raise RuntimeError(f"FFmpeg failed during FFV1 encoding for {vpy_path.name}.")
 
 def concat_videos(output_path: Path, parts: list[Path]) -> None:
     """

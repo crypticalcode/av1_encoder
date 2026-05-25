@@ -9,6 +9,18 @@ def test_vapoursynth_script_generation():
     assert "core.knlm.KNLMeansCL" in script
     assert 'source="video.mkv"' in script
 
+
+def test_vapoursynth_script_aspect_correction_block():
+    script = filters.generate_vapoursynth_script(
+        Path("video.mkv"),
+        "none",
+        aspect_correction={"needs_resize": True, "width": 1440, "height": 1080},
+    )
+
+    assert "core.resize.Spline36(clip, width=1440, height=1080)" in script
+    assert 'prop="_SARNum", intval=1' in script
+    assert 'prop="_SARDen", intval=1' in script
+
 # Update this test function
 def test_av1an_command_structure(tmp_path):
     # 1. Create a real temporary file so .exists() returns True
@@ -16,8 +28,8 @@ def test_av1an_command_structure(tmp_path):
     scene_file.touch() 
     
     fake_cfg = {
-        "output_mode": "web", 
-        "audio_languages": "eng"
+        "general": {"output_mode": "web"},
+        "audio": {"languages": ["eng"]},
     }
     fake_hdr = {"color-primaries": "bt2020"}
     

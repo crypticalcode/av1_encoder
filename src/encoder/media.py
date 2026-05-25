@@ -1,7 +1,30 @@
 import json
 import subprocess
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional, Tuple
+
+from .logging_utils import get_logger
+
+logger = get_logger(__name__)
+
+
+def _parse_ratio(ratio: str) -> Optional[Tuple[int, int]]:
+    """Parses ratio values like '4:3' and returns (num, den)."""
+    if not ratio or ratio in {"N/A", "0:1", "0:0"}:
+        return None
+
+    if ":" not in ratio:
+        return None
+
+    try:
+        num_s, den_s = ratio.split(":", 1)
+        num = int(num_s)
+        den = int(den_s)
+        if num <= 0 or den <= 0:
+            return None
+        return num, den
+    except (TypeError, ValueError):
+        return None
 
 
 def get_hdr_params(filepath: Path) -> Dict[str, str]:
@@ -72,5 +95,56 @@ def get_hdr_params(filepath: Path) -> Dict[str, str]:
 
         return params
     except Exception as e:
-        print(f"[Warning] HDR detection failed: {e}")
+        logger.warning("HDR detection failed: %s", e)
         return {}
+
+
+def get_non_anamorphic_dimensions(filepath: Path) -> Dict[str, int | bool]:
+    """
+    Reads stream geometry and computes square-pixel target dimensions.
+    Returns {'needs_resize': bool, 'width': int, 'height': int}.
+    """
+    cmd = [
+        "ffprobe", "-v", "quiet", "-print_format", "json",
+        "-show_streams", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height,sample_aspect_ratio,display_aspect_ratio",
+        str(filepath)
+    ]
+
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        data = json.loads(result.stdout)
+        streams = data.get("streams", [])
+        if not streams:
+            return {"needs_resize": False, "width": 0, "height": 0}
+
+        stream = streams[0]
+        width = int(stream.get("width", 0) or 0)
+        height = int(stream.get("height", 0) or 0)
+        if width <= 0 or height <= 0:
+            return {"needs_resize": False, "width": 0, "height": 0}
+
+        sar = _parse_ratio(str(stream.get("sample_aspect_ratio", "")))
+        if sar is None:
+            # DAR fallback if SAR is unavailable.
+            dar = _parse_ratio(str(stream.get("display_aspect_ratio", "")))
+            if dar is None:
+                return {"needs_resize": False, "width": width, "height": height}
+            dar_num, dar_den = dar
+            display_width = (height * dar_num) / dar_den
+        else:
+            sar_num, sar_den = sar
+            display_width = (width * sar_num) / sar_den
+
+        target_width = max(2, int(round(display_width / 2.0) * 2))
+        target_height = height if height % 2 == 0 else height + 1
+
+        needs_resize = target_width != width or target_height != height
+        return {
+            "needs_resize": needs_resize,
+            "width": target_width,
+            "height": target_height,
+        }
+    except Exception as e:
+        logger.warning("Aspect ratio detection failed: %s", e)
+        return {"needs_resize": False, "width": 0, "height": 0}

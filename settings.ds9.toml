@@ -1,0 +1,77 @@
+# settings.toml
+
+# --- General Configuration ---
+[general]
+# You can override this via CLI with -i
+input = "C:\\Video\\EU_106129\\D1_t01.mkv"
+
+# Paths
+output_dir = "C:\\Users\\crypt\\Videos\\ds9\\output"
+# Optional: Separate temp folder (useful for fast NVMe scratch disks)
+temp_dir = "C:\\Users\\crypt\\Videos\\ds9\\Temp"
+
+# Worker Config
+workers = 4
+concurrent_scenes = 8
+scene_threshold = 27.0
+# Add a log file to track long jobs
+log_file = "encode_job.log"
+# Logging level: DEBUG, INFO, WARNING, ERROR
+log_level = "WARNING"
+# CLI overrides:
+#   -q / --quiet      -> WARNING and above
+#   -v / -vv          -> INFO / DEBUG
+#   --log-level LEVEL -> highest precedence
+
+# Output Mode: 'archive' (MKV/Copy) or 'web' (WebM/Opus)
+output_mode = "web"
+
+test_range = "0:3"  # Only processes the first 3 chunks. Comment this line out for full runs!
+
+# --- Video Settings ---
+[video]
+deinterlacer = "qtgmc"
+# Options: 'none', 'knlmeans', 'smdegrain'
+denoiser = "none"
+photon_noise = 4
+# Aspect ratio is auto-detected from source metadata.
+# If source is anamorphic (non-square pixels), the script is resized to square pixels.
+
+# --- Target Quality Mode ---
+# If 'target_quality' is set, 'crf' in [video.params] is ignored.
+# method = "ssimulacra2"   # Options: ssimulacra2, vmaf
+# target_quality = 80      # SSIMulacra2 score (approx 80-90 is visually lossless)
+# probe_slow = true        # Enable high accuracy mode for probing (slower, but better quality)
+
+    # Denoise Parameters
+    # [video.denoise_settings]
+    # h = 1.5      # Strength
+    # tr = 2       # Temporal Radius
+    # thsad = 200  # Threshold
+    # a = 2        # Search Radius (KNLMeans)
+    # d = 2        # Diameter (KNLMeans)
+
+    # Encoder Parameters (SVT-AV1)
+    # Any key added here is passed as --key value to SVT-AV1
+    [video.params]
+    crf = 20
+    preset = 8
+    tune = 0
+    enable-variance-boost = 0
+
+    [video.deinterlace_settings]
+    preset = "Slow"
+    tff = true
+    fpsdivisor = 1
+
+# --- Audio Settings ---
+[audio]
+# Idiomatic: Use a real list, not a string
+languages = ["eng"]
+
+# Codec: 'copy', 'libopus', 'aac'
+codec = "libopus"
+
+# Optional overrides (set to 0 or remove to disable)
+bitrate = 0
+channels = 2

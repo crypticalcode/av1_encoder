@@ -7,20 +7,32 @@ with open(template_path, "r") as f:
     
 def generate_vapoursynth_script(
     source_path: Path, 
-    denoiser: str, 
+    denoiser: str | None = None, 
     settings: dict[str, Any] | None = None, 
-    trim: tuple[int, int] | None = None
+    trim: tuple[int, int] | None = None,
+    aspect_correction: dict[str, int | bool] | None = None,
+    deinterlacer: str | None = None,
+    deinterlace_settings: dict[str, Any] | None = None,
 ) -> str:    
     
     safe_path = str(source_path).replace("\\", "/")
-    
     index_path = source_path.with_suffix(source_path.suffix + ".lwi")
     safe_index = str(index_path).replace("\\", "/")
     
-    # defaults
+    # 1. Build Deinterlacer Logic (QTGMC)
+    deinterlace_logic = ""
+    if deinterlacer == "qtgmc":
+        preset = deinterlace_settings.get("preset", "Slow") if deinterlace_settings else "Slow"
+        tff = deinterlace_settings.get("tff", True) if deinterlace_settings else True
+        fpsdivisor = deinterlace_settings.get("fpsdivisor", 1) if deinterlace_settings else 1
+        
+        deinterlace_logic = (
+            f"clip = haf.QTGMC(clip, Preset='{preset}', TFF={tff}, FPSDivisor={fpsdivisor})\n"
+        )
+
+    # 2. Build Denoiser Logic
+    denoise_logic = ""
     h, a, d, tr, thsad = 1.2, 2, 2, 2, 200
-    
-    # CHANGE: Direct dictionary lookup instead of string parsing
     if settings:
         h = settings.get("h", h)
         a = settings.get("a", a)
@@ -28,8 +40,6 @@ def generate_vapoursynth_script(
         tr = settings.get("tr", tr)
         thsad = settings.get("thsad", thsad)
 
-    # 2. Build the specific denoiser logic block
-    denoise_logic = ""
     if denoiser == "knlmeans":
         denoise_logic = (
             f'clip = core.knlm.KNLMeansCL(clip, a={a}, d={d}, h={h}, '
@@ -44,18 +54,30 @@ def generate_vapoursynth_script(
             f'prefilter=pre, RefineMotion=True, contrasharp=True, plane=0)'
         )
 
-    # 3. Inject into the main template
-    # .strip() removes the first newline for a cleaner file start
+    # 3. Build Aspect Logic
+    aspect_logic = ""
+    if aspect_correction and aspect_correction.get("needs_resize"):
+        width = int(aspect_correction.get("width", 0))
+        height = int(aspect_correction.get("height", 0))
+        if width > 0 and height > 0:
+            aspect_logic = (
+                f"clip = core.resize.Spline36(clip, width={width}, height={height})\n"
+                "clip = core.std.SetFrameProp(clip, prop=\"_SARNum\", intval=1)\n"
+                "clip = core.std.SetFrameProp(clip, prop=\"_SARDen\", intval=1)"
+            )
+
+    # 4. Inject into template
     script_content = template.format(
         source_path=safe_path,
         cache_path=safe_index,
-        denoiser_name=denoiser,
-        denoise_logic=denoise_logic
+        deinterlace_logic=deinterlace_logic,
+        denoiser_name=denoiser or "None",
+        denoise_logic=denoise_logic,
+        aspect_logic=aspect_logic,
     ).strip()
     
     if trim:
         start, end = trim
-        # VapourSynth slicing is [start:end]
         script_content += f"\nclip = clip[{start}:{end}]"
         
     script_content += "\nclip.set_output()"

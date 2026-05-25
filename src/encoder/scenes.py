@@ -3,9 +3,13 @@ from pathlib import Path
 
 from scenedetect import ContentDetector, SceneManager, open_video
 
+from .logging_utils import get_logger
+
+logger = get_logger(__name__)
+
 
 def detect_scenes(video_path: Path, output_json: Path, threshold: float = 27.0):
-    print(f"[Scene Detect] Starting analysis for: {video_path.name}")
+    logger.info("[Scene Detect] Starting analysis for: %s", video_path.name)
     
     # 1. Open Video
     # scenedetect.open_video returns a VideoAdapter with duration info
@@ -42,4 +46,4 @@ def detect_scenes(video_path: Path, output_json: Path, threshold: float = 27.0):
     with open(output_json, "w") as f:
         json.dump(formatted_scenes, f)
 
-    print(f"[Scene Detect] Saved {len(formatted_scenes)} scenes to {output_json.name}")
+    logger.info("[Scene Detect] Saved %s scenes to %s", len(formatted_scenes), output_json.name)

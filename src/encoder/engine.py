@@ -1,11 +1,14 @@
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from .logging_utils import get_logger
+
 LANG_TITLES = {
     "deu": "Deutsch", "ger": "Deutsch",
     "eng": "English", "jpn": "Japanese", 
     "fra": "Français", "ita": "Italiano"
 }
+logger = get_logger(__name__)
 
 def build_audio_args(config: Dict, output_mode: str) -> str:
     audio_ops = []
@@ -96,15 +99,15 @@ def build_av1an_command(
         # TARGET QUALITY MODE
         # We must REMOVE 'crf' from SVT args so Av1an can control it.
         svt_config.pop("crf", None)
-        print(f"[Engine] Mode: Target Quality ({metric}={target_quality})")
+        logger.info("[Engine] Mode: Target Quality (%s=%s)", metric, target_quality)
     else:
         # FIXED CRF MODE
         # If user didn't specify a CRF in [video.params], set a default
         if "crf" not in svt_config:
             svt_config["crf"] = "45"
-            print("[Engine] Mode: Fixed CRF (Default: 45)")
+            logger.info("[Engine] Mode: Fixed CRF (Default: 45)")
         else:
-            print(f"[Engine] Mode: Fixed CRF ({svt_config['crf']})")
+            logger.info("[Engine] Mode: Fixed CRF (%s)", svt_config["crf"])
 
     # Generate SVT string
     svt_params_str = " ".join([f"--{k} {v}" for k, v in svt_config.items()])
@@ -137,7 +140,7 @@ def build_av1an_command(
         
         if probe_slow:
             cmd.extend(["--probe-video-params", "copy"])
-            print("[Engine] High Accuracy Mode: --probe-slow enabled")
+            logger.info("[Engine] High Accuracy Mode: --probe-slow enabled")
             
         # Optional: Set probe limits if not defined (prevents extremely slow/fast encodes)
         # cmd.extend(["--min-q", "20", "--max-q", "60"]) 
@@ -160,6 +163,6 @@ def build_av1an_command(
     if min_scene is not None and int(min_scene) > 0:
         cmd.extend(["--min-scene-len", str(min_scene)])
 
-    print(f"\n[DEBUG] Final Command: {' '.join(cmd)}\n")
+    logger.debug("[Engine] Final Command: %s", " ".join(cmd))
 
     return cmd

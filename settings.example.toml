@@ -16,6 +16,12 @@ concurrent_scenes = 4
 scene_threshold = 27.0
 # Add a log file to track long jobs
 log_file = "encode_job.log"
+# Logging level: DEBUG, INFO, WARNING, ERROR
+log_level = "INFO"
+# CLI overrides:
+#   -q / --quiet      -> WARNING and above
+#   -v / -vv          -> INFO / DEBUG
+#   --log-level LEVEL -> highest precedence
 
 # Output Mode: 'archive' (MKV/Copy) or 'web' (WebM/Opus)
 output_mode = "web"
@@ -25,15 +31,16 @@ output_mode = "web"
 # Options: 'none', 'knlmeans', 'smdegrain'
 denoiser = "smdegrain"
 photon_noise = 4
+# Aspect ratio is auto-detected from source metadata.
+# If source is anamorphic (non-square pixels), the script is resized to square pixels.
 
 # --- Target Quality Mode ---
 # If 'target_quality' is set, 'crf' in [video.params] is ignored.
-method = "ssimulacra2"   # Options: ssimulacra2, vmaf
-target_quality = 80      # SSIMulacra2 score (approx 80-90 is visually lossless)
-probe_slow = true        # Enable high accuracy mode for probing (slower, but better quality)
+#method = "ssimulacra2"   # Options: ssimulacra2, vmaf
+#target_quality = 80      # SSIMulacra2 score (approx 80-90 is visually lossless)
+#probe_slow = true        # Enable high accuracy mode for probing (slower, but better quality)
 
-    # Denoise Parameters (Idiomatic: Use a table, not a string)
-    # This is much easier to read and modify than "h=1.5:tr=2"
+    # Denoise Parameters 
     [video.denoise_settings]
     h = 1.5      # Strength
     tr = 2       # Temporal Radius

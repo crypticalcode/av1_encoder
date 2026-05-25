@@ -6,6 +6,7 @@ src/av1_encoder.egg-info/entry_points.txt
 src/av1_encoder.egg-info/requires.txt
 src/av1_encoder.egg-info/top_level.txt
 src/encoder/__init__.py
+src/encoder/aspects.py
 src/encoder/config.py
 src/encoder/engine.py
 src/encoder/filters.py
