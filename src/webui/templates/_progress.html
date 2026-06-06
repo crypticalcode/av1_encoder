@@ -1,0 +1,2 @@
+{% if job.pct is not none %}<div class="progress-bar"><span style="width: {{ job.pct }}%"></span></div>{% endif %}
+<p class="muted">Stage: <strong>{{ job.label }}</strong>{% if job.total_scenes %} · {{ job.total_scenes }} scenes detected{% endif %}</p>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · AV1 Encoder{% endblock %}
+{% block content %}
+<div class="panel">
+  <div style="display:flex; align-items:center;">
+    <h2 style="margin:0;">Queue &amp; history</h2>
+    <a class="btn primary" style="margin-left:auto;" href="/jobs/new">New encode</a>
+  </div>
+  <table style="margin-top:1rem;">
+    <thead>
+      <tr><th>#</th><th>Name</th><th>Status</th><th>Progress</th><th>Created</th><th></th></tr>
+    </thead>
+    <tbody id="job-rows">{% include "_job_rows.html" %}</tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>AV1.startDashboardPolling(document.getElementById('job-rows'), '/jobs/rows', 2000);</script>
+{% endblock %}

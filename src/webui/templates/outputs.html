@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Outputs · {{ job.name }}{% endblock %}
+{% block content %}
+<div class="panel">
+  <div style="display:flex; align-items:center;">
+    <h2 style="margin:0;">Outputs · {{ job.name }}</h2>
+    <a class="btn" style="margin-left:auto;" href="/jobs/{{ job.id }}">Back to job</a>
+  </div>
+  {% if source_size %}<p class="muted">Source: {{ source_size | human_size }}</p>{% endif %}
+</div>
+
+{% if not outputs %}
+<div class="panel"><p class="muted">No output files found.</p></div>
+{% endif %}
+
+{% for o in outputs %}
+<div class="panel">
+  <div style="display:flex; gap:1rem;">
+    <div>
+      {% if o.has_thumb %}
+        <img src="/jobs/{{ job.id }}/thumb/{{ o.name }}" alt="thumbnail" width="320"
+             style="border:1px solid var(--border); border-radius:6px;">
+      {% else %}
+        <div class="muted">(no thumbnail)</div>
+      {% endif %}
+    </div>
+    <div style="flex:1;">
+      <h3 style="margin-top:0;">{{ o.name }}</h3>
+      <table>
+        <tr><th>Size</th><td>{{ o.size_bytes | human_size }}</td></tr>
+        {% if o.ratio is not none %}
+        <tr><th>vs source</th><td>{{ (o.ratio * 100) | round(1) }}%</td></tr>
+        {% endif %}
+        {% if o.hdr %}
+        <tr><th>HDR</th><td>{{ o.hdr }}</td></tr>
+        {% endif %}
+      </table>
+      <p><video controls width="480" src="/jobs/{{ job.id }}/play/{{ o.name }}"></video></p>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

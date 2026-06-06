@@ -1,0 +1,19 @@
+{% for job in jobs %}
+<tr>
+  <td class="muted">{{ job.id }}</td>
+  <td><a href="/jobs/{{ job.id }}">{{ job.name }}</a></td>
+  <td><span class="badge {{ job.status }}">{{ job.status }}</span></td>
+  <td>
+    {% if job.pct is not none %}
+      <div class="progress-bar"><span style="width: {{ job.pct }}%"></span></div>
+      <small class="muted">{{ job.label }}</small>
+    {% else %}
+      <small class="muted">{{ job.label }}</small>
+    {% endif %}
+  </td>
+  <td class="muted">{{ job.created_at }}</td>
+  <td><a class="btn" href="/jobs/{{ job.id }}">View</a></td>
+</tr>
+{% else %}
+<tr><td colspan="6" class="muted">No jobs yet. <a href="/jobs/new">Create one</a>.</td></tr>
+{% endfor %}

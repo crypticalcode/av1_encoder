@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}New encode · AV1 Encoder{% endblock %}
+
+{% macro render_field(f) %}
+{% set submitted_val = form.get(f.path) %}
+<div class="field">
+  <label for="{{ f.path }}">{{ f.key }}</label>
+  {% if f.type == "bool" %}
+    {% set on = (f.path in form) if submitted else f.checked %}
+    <input type="checkbox" id="{{ f.path }}" name="{{ f.path }}" value="true" {% if on %}checked{% endif %}>
+  {% elif f.type in ("int", "float") %}
+    <input type="number" step="{{ 'any' if f.type == 'float' else '1' }}" id="{{ f.path }}"
+           name="{{ f.path }}" value="{{ submitted_val if submitted_val is not none else f.render_value() }}">
+  {% else %}
+    <input type="text" id="{{ f.path }}" name="{{ f.path }}"
+           value="{{ submitted_val if submitted_val is not none else f.render_value() }}">
+  {% endif %}
+  {% if f.help %}<small>{{ f.help }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro render_group(section, fields) %}
+<fieldset>
+  <legend>{{ section }}</legend>
+  {% for f in fields %}{{ render_field(f) }}{% endfor %}
+</fieldset>
+{% endmacro %}
+
+{% block content %}
+<div class="panel">
+  <h2>New encode</h2>
+  {% if error %}<p class="error">⚠ {{ error }}</p>{% endif %}
+  <form method="post" action="/jobs">
+    <div class="field">
+      <label for="__name">Job name</label>
+      <input type="text" id="__name" name="__name" value="{{ form.get('__name', '') }}" placeholder="e.g. ds9 s01e01">
+    </div>
+
+    {% for section, fields in primary_groups %}{{ render_group(section, fields) }}{% endfor %}
+
+    <details class="collapsible">
+      <summary>Advanced settings</summary>
+      {% for section, fields in advanced_groups %}{{ render_group(section, fields) }}{% endfor %}
+    </details>
+
+    <div style="margin-top:1rem; display:flex; gap:.6rem;">
+      <button class="btn primary" type="submit">Queue encode</button>
+      <a class="btn" href="/">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

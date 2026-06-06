@@ -14,13 +14,30 @@ dependencies = [
 
 [project.scripts]
 av1-encode = "encoder.main:cli"
+av1-web = "webui.server:main"
+av1-worker = "webui.worker:main"
 
 [tool.pytest.ini_options]
 pythonpath = [ "src" ]
 
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+encoder = ["defaults.toml", "template.vpy"]
+webui = ["templates/*.html", "static/*"]
+
 [project.optional-dependencies]
 dev = [
-    "pytest"
+    "pytest",
+    "httpx"
+]
+web = [
+    "fastapi",
+    "uvicorn[standard]",
+    "jinja2",
+    "python-multipart",
+    "tomli-w"
 ]
 
 [tool.mypy]

@@ -21,6 +21,9 @@ env/
 temp/
 logs/
 
+# --- Web UI runtime data (SQLite queue + per-job dirs) ---
+webui_data/
+
 # --- IDEs ---
 .vscode/
 .idea/
@@ -28,3 +31,4 @@ logs/
 # --- Exceptions (Keep these!) ---
 !.gitignore
 !.pre-commit-config.yaml
+!src/encoder/template.vpy

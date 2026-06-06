@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ job.name }} · AV1 Encoder{% endblock %}
+{% block content %}
+<div class="panel">
+  <div style="display:flex; align-items:center; gap:1rem;">
+    <h2 style="margin:0;">{{ job.name }}</h2>
+    <span class="badge {{ job.status }}">{{ job.status }}</span>
+    <div class="row-actions" style="margin-left:auto;">
+      {% if job.is_active %}
+        <form method="post" action="/jobs/{{ job.id }}/cancel" style="display:inline;">
+          <button class="btn danger" type="submit">Cancel</button>
+        </form>
+      {% endif %}
+      <form method="post" action="/jobs/{{ job.id }}/rerun" style="display:inline;">
+        <button class="btn" type="submit">Re-run</button>
+      </form>
+      {% if job.status == "done" and job.outputs %}
+        <a class="btn primary" href="/jobs/{{ job.id }}/outputs">Outputs</a>
+      {% endif %}
+    </div>
+  </div>
+  <p class="muted">Input: {{ job.input or "—" }}<br>Output dir: {{ job.output_dir or "—" }}</p>
+</div>
+
+<div class="panel">
+  <h3>Progress</h3>
+  <div id="progress">{% include "_progress.html" %}</div>
+  {% if job.error_detail %}<p class="error">⚠ {{ job.error_detail }}</p>{% endif %}
+</div>
+
+<div class="panel">
+  <h3>Log</h3>
+  <div id="log" class="log"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if job.is_active %}
+<script>
+  AV1.startJobStreams({{ job.id }},
+    "/jobs/{{ job.id }}/stream/progress",
+    "/jobs/{{ job.id }}/stream/log");
+</script>
+{% else %}
+<script>
+  // Terminal job: still replay the log once (no live progress stream).
+  const ls = new EventSource("/jobs/{{ job.id }}/stream/log");
+  const logEl = document.getElementById("log");
+  ls.addEventListener("logline", (e) => { logEl.textContent += e.data + "\n"; });
+  ls.addEventListener("end", () => ls.close());
+</script>
+{% endif %}
+{% endblock %}
