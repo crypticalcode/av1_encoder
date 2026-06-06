@@ -8,10 +8,15 @@ src/av1_encoder.egg-info/top_level.txt
 src/encoder/__init__.py
 src/encoder/aspects.py
 src/encoder/config.py
+src/encoder/defaults.toml
 src/encoder/engine.py
 src/encoder/filters.py
+src/encoder/logging_utils.py
 src/encoder/main.py
 src/encoder/media.py
 src/encoder/scenes.py
+src/encoder/template.vpy
 src/encoder/utils.py
+tests/test_config.py
 tests/test_engine.py
+tests/test_logging_and_pipeline.py

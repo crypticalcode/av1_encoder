@@ -32,7 +32,14 @@ def test_run_video_pipeline_concurrent_branch_preserves_output_order(tmp_path, m
 
     cfg = {
         "output_folder": str(out_dir),
-        "general": {"temp_dir": str(tmp_path / "temp"), "concurrent_scenes": 3},
+        "general": {
+            "temp_dir": str(tmp_path / "temp"),
+            "concurrent_scenes": 3,
+            "strict_errors": False,
+            "scene_threshold": 27.0,
+            "scene_show_progress": True,
+        },
+        "pipeline": {"scene_file_suffix": "_scenes.json", "scene_output_extension": "mkv", "merged_suffix": "_AV1_Merged"},
         "video": {},
     }
     args = SimpleNamespace(scenes=None)
@@ -62,7 +69,7 @@ def test_run_video_pipeline_concurrent_branch_preserves_output_order(tmp_path, m
     def fake_process_scene(idx, *_args, **_kwargs):
         return Path(f"part_{idx}.mkv")
 
-    def fake_concat(_output_path, parts):
+    def fake_concat(_output_path, parts, *_args):
         merged_parts[:] = [str(p) for p in parts]
 
     monkeypatch.setattr(main, "ThreadPoolExecutor", _FakeExecutor)
@@ -77,3 +84,86 @@ def test_run_video_pipeline_concurrent_branch_preserves_output_order(tmp_path, m
     assert max_workers_seen[0] == 3
     assert submitted_count[0] == 3
     assert merged_parts == ["part_0.mkv", "part_1.mkv", "part_2.mkv"]
+
+
+def test_run_video_pipeline_strict_errors_forces_sequential_processing(tmp_path, monkeypatch):
+    vid = tmp_path / "episode.mkv"
+    out_dir = tmp_path / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    scene_file = out_dir / "episode_scenes.json"
+    scene_file.write_text(json.dumps([[0, 10], [10, 20]]), encoding="utf-8")
+
+    cfg = {
+        "output_folder": str(out_dir),
+        "general": {"temp_dir": str(tmp_path / "temp"), "concurrent_scenes": 4, "strict_errors": True},
+        "pipeline": {"scene_file_suffix": "_scenes.json", "scene_output_extension": "mkv", "merged_suffix": "_AV1_Merged"},
+        "video": {},
+    }
+    processed = []
+
+    monkeypatch.setattr(
+        main,
+        "ThreadPoolExecutor",
+        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("unexpected executor")),
+    )
+    monkeypatch.setattr(main.media, "get_non_anamorphic_dimensions", lambda *_a, **_k: {"needs_resize": False})
+    monkeypatch.setattr(main, "process_scene", lambda idx, *_a, **_k: processed.append(idx) or Path(f"part_{idx}.mkv"))
+    monkeypatch.setattr(main.utils, "concat_videos", lambda *_a, **_k: None)
+
+    main.run_video_pipeline(vid, SimpleNamespace(scenes=None), cfg)
+
+    assert processed == [0, 1]
+
+
+def test_run_video_pipeline_uses_configured_scene_detection_threshold(tmp_path, monkeypatch):
+    vid = tmp_path / "episode.mkv"
+    out_dir = tmp_path / "out"
+    captured = {}
+
+    cfg = {
+        "output_folder": str(out_dir),
+        "general": {
+            "temp_dir": str(tmp_path / "temp"),
+            "concurrent_scenes": 1,
+            "scene_threshold": 31.5,
+            "scene_show_progress": False,
+        },
+        "pipeline": {"scene_file_suffix": "_scenes.json", "scene_output_extension": "mkv", "merged_suffix": "_AV1_Merged"},
+        "video": {},
+    }
+
+    def fake_detect_scenes(_vid, scene_file, threshold, show_progress):
+        captured["threshold"] = threshold
+        captured["show_progress"] = show_progress
+        scene_file.write_text(json.dumps([[0, 10]]), encoding="utf-8")
+
+    monkeypatch.setattr(main, "detect_scenes", fake_detect_scenes)
+    monkeypatch.setattr(main.media, "get_non_anamorphic_dimensions", lambda *_a, **_k: {"needs_resize": False})
+    monkeypatch.setattr(main, "process_scene", lambda *_a, **_k: Path("part_0.mkv"))
+
+    main.run_video_pipeline(vid, SimpleNamespace(scenes=None), cfg)
+
+    assert captured == {"threshold": 31.5, "show_progress": False}
+
+
+def test_run_video_pipeline_reports_single_output(tmp_path, monkeypatch, caplog):
+    vid = tmp_path / "episode.mkv"
+    out_dir = tmp_path / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    scene_file = out_dir / "episode_scenes.json"
+    scene_file.write_text(json.dumps([[0, 10]]), encoding="utf-8")
+
+    cfg = {
+        "output_folder": str(out_dir),
+        "general": {"temp_dir": str(tmp_path / "temp"), "concurrent_scenes": 1},
+        "pipeline": {"scene_file_suffix": "_scenes.json", "scene_output_extension": "mkv", "merged_suffix": "_AV1_Merged"},
+        "video": {},
+    }
+
+    monkeypatch.setattr(main.media, "get_non_anamorphic_dimensions", lambda *_a, **_k: {"needs_resize": False})
+    monkeypatch.setattr(main, "process_scene", lambda *_a, **_k: Path("part_0.mkv"))
+
+    caplog.set_level(logging.INFO, logger="av1_encoder")
+    main.run_video_pipeline(vid, SimpleNamespace(scenes=None), cfg)
+
+    assert "pipeline status=ok output=part_0.mkv parts=1" in caplog.text

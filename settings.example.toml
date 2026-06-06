@@ -13,7 +13,10 @@ temp_dir = "C:\\Users\\crypt\\Videos\\hdr\\Temp"
 # Worker Config
 workers = 1
 concurrent_scenes = 4
+strict_errors = true
 scene_threshold = 27.0
+scene_show_progress = true
+min_scene_len = 0
 # Add a log file to track long jobs
 log_file = "encode_job.log"
 # Logging level: DEBUG, INFO, WARNING, ERROR
@@ -26,11 +29,22 @@ log_level = "INFO"
 # Output Mode: 'archive' (MKV/Copy) or 'web' (WebM/Opus)
 output_mode = "web"
 
+[pipeline]
+input_glob = "*.mkv"
+scene_file_suffix = "_scenes.json"
+scene_output_extension = "mkv"
+script_extension = "vpy"
+intermediate_extension = "mkv"
+merged_suffix = "_AV1_Merged"
+
 # --- Video Settings ---
 [video]
-# Options: 'none', 'knlmeans', 'smdegrain'
-denoiser = "smdegrain"
+# Deinterlacer options: '', 'bob', 'qtgmc'
+# Denoiser options: 'none', 'qtgmc', 'knlmeans', 'smdegrain'
+deinterlacer = "qtgmc"
+denoiser = "qtgmc"
 photon_noise = 4
+autocrop = false
 # Aspect ratio is auto-detected from source metadata.
 # If source is anamorphic (non-square pixels), the script is resized to square pixels.
 
@@ -42,6 +56,9 @@ photon_noise = 4
 
     # Denoise Parameters 
     [video.denoise_settings]
+    qtgmc_ezdenoise = 1.2
+    qtgmc_preset = "Slower"
+    qtgmc_noise_preset = "Slower"
     h = 1.5      # Strength
     tr = 2       # Temporal Radius
     thsad = 200  # Threshold
@@ -56,14 +73,74 @@ photon_noise = 4
     tune = 0
     enable-variance-boost = 1
 
+    [video.deinterlace_settings]
+    preset = "Slower"
+    tff = true
+    fpsdivisor = 1
+
+# --- Mux Settings ---
+[mux]
+keep_subtitles = false
+keep_chapters = false
+keep_attachments = false
+
 # --- Audio Settings ---
 [audio]
 # Idiomatic: Use a real list, not a string
 languages = ["eng", "deu"]
 
 # Codec: 'copy', 'libopus', 'aac'
-codec = "copy"
+codec = "libopus"
 
 # Optional overrides (set to 0 or remove to disable)
-bitrate = 0
+bitrate = "128k"
 channels = 0
+channel_layout = "stereo"
+loudnorm = "I=-16:TP=-1.5:LRA=11"
+force_layout_fix = false
+layout_options = "7.1|5.1|stereo"
+
+[tools.av1an]
+executable = "av1an"
+encoder = "svt-av1"
+tile_auto = true
+chunk_method = "hybrid"
+split_method = "none"
+extra_split = 0
+chunk_order = "random"
+keep = true
+verbose = false
+probe_video_params = "copy"
+
+[tools.cropdetect]
+ffmpeg = "ffmpeg"
+start_time = "60"
+frames = 100
+filter = "cropdetect"
+format = "null"
+
+[tools.vspipe]
+executable = "vspipe"
+container = "y4m"
+
+[tools.ffmpeg]
+executable = "ffmpeg"
+
+[tools.ffv1]
+codec = "ffv1"
+coder = "1"
+context = "1"
+
+[tools.concat]
+format = "concat"
+safe = "0"
+codec = "copy"
+
+[vapoursynth]
+plugin_env = "APPDATA"
+plugin_subdir = "VapourSynth/plugins64"
+bestsource_plugin = "bestsource.dll"
+ffms2_plugin = "ffms2.dll"
+lsmash_plugin = "LSMASHSource.dll"
+knlmeans_plugin = "KNLMeansCL.dll"
+resize_filter = "Spline36"

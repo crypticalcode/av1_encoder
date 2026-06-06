@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 DEFAULT_LEVEL = "INFO"
+MAX_LOG_LINE = 500
 
 
 def _resolve_level(level_name: str | None) -> int:
@@ -34,6 +35,13 @@ def _resolve_effective_level(
     return _resolve_level(config_level or DEFAULT_LEVEL)
 
 
+def compact_text(value: object, limit: int = MAX_LOG_LINE) -> str:
+    text = " ".join(str(value).split())
+    if len(text) <= limit:
+        return text
+    return f"{text[: limit - 3]}..."
+
+
 def configure_logging(
     config: Mapping[str, Any] | None = None,
     cli_level: str | None = None,
@@ -52,9 +60,9 @@ def configure_logging(
 
     stream_handler = logging.StreamHandler()
     stream_handler.setLevel(level)
-    console_format = "[%(levelname)s] %(message)s"
+    console_format = "%(levelname).1s %(message)s"
     if level <= logging.DEBUG:
-        console_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+        console_format = "%(asctime)s %(levelname).1s %(name)s %(message)s"
     stream_handler.setFormatter(logging.Formatter(console_format, datefmt="%H:%M:%S"))
     logger.addHandler(stream_handler)
 
@@ -69,11 +77,13 @@ def configure_logging(
         file_handler = logging.FileHandler(file_path, encoding="utf-8")
         file_handler.setLevel(level)
         file_handler.setFormatter(
-            logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+            logging.Formatter("%(asctime)s %(levelname).1s %(name)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
         )
         logger.addHandler(file_handler)
 
-    logger.debug("Logging configured with level %s", logging.getLevelName(level))
+    logging.captureWarnings(True)
+    logging.getLogger("py.warnings").setLevel(logging.WARNING)
+    logger.debug("logging level=%s", logging.getLevelName(level))
 
 
 def get_logger(name: str) -> logging.Logger:

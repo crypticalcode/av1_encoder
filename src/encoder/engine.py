@@ -1,63 +1,84 @@
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from .logging_utils import get_logger
 
-LANG_TITLES = {
-    "deu": "Deutsch", "ger": "Deutsch",
-    "eng": "English", "jpn": "Japanese", 
-    "fra": "Français", "ita": "Italiano"
-}
 logger = get_logger(__name__)
+
+
+def _enabled(value: Any) -> bool:
+    return value not in (None, "", 0, "0", False)
+
 
 def build_audio_args(config: Dict, output_mode: str) -> str:
     audio_ops = []
     metadata_ops = []
     
     audio_cfg = config.get("audio", {})
-    # CHANGE: Default to empty list if missing
     languages = audio_cfg.get("languages", []) 
+    lang_titles = audio_cfg.get("language_titles", {})
     
-    # Check if list is not empty (and not "all")
     if languages and "all" not in languages:
         audio_ops.append("-map -0:a")
         out_idx = 0
         
-        # CHANGE: Iterate directly over the list, no .split() needed
         for lang_code in languages:
             audio_ops.append(f"-map 0:m:language:{lang_code}?")
-            title = LANG_TITLES.get(lang_code, lang_code.capitalize())
+            title = lang_titles.get(lang_code, lang_code.capitalize())
             metadata_ops.append(f'-metadata:s:a:{out_idx} title="{title}"')
             out_idx += 1
 
-    # 2. Output Mode Specifics
-    if output_mode == "web":
-        # Web: Opus, Stereo, Loudnorm
-        audio_ops.append("-c:a libopus -b:a 128k")
-        audio_ops.append('-af "aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11"')
-    else:
-        # Archive: Copy or specific codec
-        codec = config.get("audio_codec", "copy")
-        if codec == "copy":
-            audio_ops.append("-c:a copy")
-        else:
-            audio_ops.append(f"-c:a {codec}")
-            if config.get("audio_bitrate") and config["audio_bitrate"] != "0":
-                audio_ops.append(f"-b:a {config['audio_bitrate']}")
-            if config.get("audio_channels") and str(config["audio_channels"]) != "0":
-                audio_ops.append(f"-ac {config['audio_channels']}")
-            
-            # Fix layout for Opus in MKV if needed
-            audio_ops.append('-af "aformat=channel_layouts=7.1|5.1|stereo"')
+    codec = audio_cfg.get("codec")
+    if codec:
+        audio_ops.append(f"-c:a {codec}")
 
-    # Combine all parts
+    if codec != "copy":
+        bitrate = audio_cfg.get("bitrate")
+        channels = audio_cfg.get("channels")
+        if _enabled(bitrate):
+            audio_ops.append(f"-b:a {bitrate}")
+        if _enabled(channels):
+            audio_ops.append(f"-ac {channels}")
+
+        audio_filters = []
+        channel_layout = audio_cfg.get("channel_layout")
+        if channel_layout:
+            audio_filters.append(f"aformat=channel_layouts={channel_layout}")
+
+        loudnorm = audio_cfg.get("loudnorm")
+        if loudnorm:
+            audio_filters.append(f"loudnorm={loudnorm}")
+
+        if audio_cfg.get("force_layout_fix") and not channel_layout:
+            layout_options = audio_cfg.get("layout_options")
+            if layout_options:
+                audio_filters.append(f"aformat=channel_layouts={layout_options}")
+
+        if audio_filters:
+            audio_ops.append(f'-af "{",".join(audio_filters)}"')
+
     return " ".join(audio_ops + metadata_ops) 
 
-def build_misc_args(output_mode: str) -> str:
+
+def build_misc_args(config: Dict, output_mode: str) -> str:
     """Handles subtitles and chapters based on mode."""
-    if output_mode == "web":
-        return "-sn -map_chapters -1" # No subs, no chapters
-    return "-c:s copy -c:t copy" # Keep everything
+    mux_cfg = config.get("mux", {})
+    misc_ops = []
+
+    if mux_cfg.get("keep_subtitles"):
+        misc_ops.append("-c:s copy")
+    else:
+        misc_ops.append("-sn")
+
+    if not mux_cfg.get("keep_chapters"):
+        misc_ops.append("-map_chapters -1")
+
+    if mux_cfg.get("keep_attachments"):
+        misc_ops.append("-c:t copy")
+    else:
+        misc_ops.append("-map -0:t")
+
+    return " ".join(misc_ops)
 
 def build_av1an_command(
     input_file: Path,
@@ -74,15 +95,11 @@ def build_av1an_command(
     # 1. Check for Target Quality Mode
     #    If 'target_quality' is set, we switch from Fixed CRF to Auto-Probing
     target_quality = video_cfg.get("target_quality")
-    metric = video_cfg.get("method", "ssimulacra2") # Default to ssimulacra2 if TQ is on
-    probe_slow = video_cfg.get("probe_slow", False)
+    metric = video_cfg.get("method")
+    probe_slow = video_cfg.get("probe_slow")
     # 2. Base SVT Config
     #    Note: We do NOT set "crf" here by default anymore.
-    svt_config = {
-        "preset": "6", "tune": "0",
-        "enable-variance-boost": "1", "enable-qm": "1", "qm-min": "0",
-        "lookahead": "120", "color-range": "0"
-    }
+    svt_config = {}
     svt_config.update(hdr_params)
     
     # 3. Merge User Params from [video.params]
@@ -99,39 +116,58 @@ def build_av1an_command(
         # TARGET QUALITY MODE
         # We must REMOVE 'crf' from SVT args so Av1an can control it.
         svt_config.pop("crf", None)
-        logger.info("[Engine] Mode: Target Quality (%s=%s)", metric, target_quality)
+        logger.info("encode mode=target_quality metric=%s target=%s", metric, target_quality)
     else:
         # FIXED CRF MODE
-        # If user didn't specify a CRF in [video.params], set a default
-        if "crf" not in svt_config:
-            svt_config["crf"] = "45"
-            logger.info("[Engine] Mode: Fixed CRF (Default: 45)")
-        else:
-            logger.info("[Engine] Mode: Fixed CRF (%s)", svt_config["crf"])
+        logger.info("encode mode=fixed_crf crf=%s", svt_config.get("crf"))
 
     # Generate SVT string
     svt_params_str = " ".join([f"--{k} {v}" for k, v in svt_config.items()])
 
     # 5. Extract General Settings
     gen_cfg = config.get("general", {})
-    mode = gen_cfg.get("output_mode", "archive")
+    mode = gen_cfg.get("output_mode")
     workers = gen_cfg.get("workers")
     min_scene = gen_cfg.get("min_scene_len")
 
     # 6. Build Audio & Misc
     audio_arg = build_audio_args(config, mode)
-    misc_arg = build_misc_args(mode)
+    misc_arg = build_misc_args(config, mode)
 
     # 7. Construct Command
+    av1an_cfg = config.get("tools", {}).get("av1an", {})
     cmd = [
-        "av1an", "-i", str(proxy_script if proxy_script else input_file),
-        "--encoder", "svt-av1", 
-        "--tile-auto", "--chunk-order", "random",
+        av1an_cfg.get("executable"), "-i", str(proxy_script if proxy_script else input_file),
+        "--encoder", str(av1an_cfg.get("encoder")),
         "-v", svt_params_str,
         "-a", f"{audio_arg} {misc_arg}",
         "-o", str(output_file),
-        "-k", "--verbose"
     ]
+
+    if av1an_cfg.get("tile_auto"):
+        cmd.append("--tile-auto")
+
+    chunk_method = av1an_cfg.get("chunk_method")
+    if chunk_method:
+        cmd.extend(["--chunk-method", str(chunk_method)])
+
+    split_method = av1an_cfg.get("split_method")
+    if split_method:
+        cmd.extend(["--split-method", str(split_method)])
+
+    extra_split = av1an_cfg.get("extra_split")
+    if extra_split is not None:
+        cmd.extend(["-x", str(extra_split)])
+
+    chunk_order = av1an_cfg.get("chunk_order")
+    if chunk_order:
+        cmd.extend(["--chunk-order", str(chunk_order)])
+
+    if av1an_cfg.get("keep"):
+        cmd.append("-k")
+
+    if av1an_cfg.get("verbose"):
+        cmd.append("--verbose")
     
     # Add Target Quality Flags
     if target_quality:
@@ -139,8 +175,8 @@ def build_av1an_command(
         cmd.extend(["--target-quality", str(target_quality)]) # e.g. 80
         
         if probe_slow:
-            cmd.extend(["--probe-video-params", "copy"])
-            logger.info("[Engine] High Accuracy Mode: --probe-slow enabled")
+            cmd.extend(["--probe-video-params", str(av1an_cfg.get("probe_video_params"))])
+            logger.info("encode probe_slow=true")
             
         # Optional: Set probe limits if not defined (prevents extremely slow/fast encodes)
         # cmd.extend(["--min-q", "20", "--max-q", "60"]) 
@@ -163,6 +199,6 @@ def build_av1an_command(
     if min_scene is not None and int(min_scene) > 0:
         cmd.extend(["--min-scene-len", str(min_scene)])
 
-    logger.debug("[Engine] Final Command: %s", " ".join(cmd))
+    logger.debug("encode argv=%s", " ".join(cmd))
 
     return cmd

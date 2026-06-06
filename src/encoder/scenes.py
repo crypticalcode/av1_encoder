@@ -8,8 +8,8 @@ from .logging_utils import get_logger
 logger = get_logger(__name__)
 
 
-def detect_scenes(video_path: Path, output_json: Path, threshold: float = 27.0):
-    logger.info("[Scene Detect] Starting analysis for: %s", video_path.name)
+def detect_scenes(video_path: Path, output_json: Path, threshold: float, show_progress: bool):
+    logger.info("scene_detect status=analyze input=%s threshold=%s", video_path.name, threshold)
     
     # 1. Open Video
     # scenedetect.open_video returns a VideoAdapter with duration info
@@ -21,7 +21,7 @@ def detect_scenes(video_path: Path, output_json: Path, threshold: float = 27.0):
     
     # 3. Detect
     # We suppress the internal progress bar to keep your terminal clean
-    scene_manager.detect_scenes(video, show_progress=True)
+    scene_manager.detect_scenes(video, show_progress=show_progress)
     
     # 4. Get Scenes (List of tuples: [(start_time, end_time), ...])
     scene_list = scene_manager.get_scene_list()
@@ -46,4 +46,4 @@ def detect_scenes(video_path: Path, output_json: Path, threshold: float = 27.0):
     with open(output_json, "w") as f:
         json.dump(formatted_scenes, f)
 
-    logger.info("[Scene Detect] Saved %s scenes to %s", len(formatted_scenes), output_json.name)
+    logger.info("scene_detect status=ok scenes=%s output=%s", len(formatted_scenes), output_json.name)
