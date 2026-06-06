@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Getting started · AV1 Encoder{% endblock %}
+{% block content %}
+<div class="panel">
+  <h2>Getting started</h2>
+  <p class="muted">A start-to-finish guide for first-time users. No prior experience needed.</p>
+</div>
+
+<div class="panel">
+  <h3>What this does</h3>
+  <p>It converts your videos into <strong>AV1</strong> — a modern format that keeps the picture
+     looking good while making files much smaller. You pick a video, choose a quality, and it
+     does the rest. Encoding can take a long time (sometimes hours for a full movie), so there's
+     a queue and a progress page you can leave running.</p>
+</div>
+
+<div class="panel">
+  <h3>Step 1 — Install the tools (one time)</h3>
+  <p>Encoding relies on a few free programs. Open the <a href="/setup">Setup check</a> page — it
+     lists each one as <span class="badge done">ok</span> or <span class="badge failed">missing</span>
+     and shows the exact command to install whatever's missing. Keep installing and pressing
+     <em>Re-check</em> until every row is green.</p>
+  <table>
+    <thead><tr><th>Tool</th><th>Windows</th><th>macOS</th><th>Linux</th></tr></thead>
+    <tbody>
+      <tr><td>FFmpeg</td><td><code>winget install Gyan.FFmpeg</code></td><td><code>brew install ffmpeg</code></td><td><code>sudo apt install ffmpeg</code></td></tr>
+      <tr><td>Av1an</td><td><code>scoop install av1an</code></td><td><code>brew install av1an</code></td><td><code>cargo install av1an</code></td></tr>
+      <tr><td>SVT-AV1</td><td>release exe on PATH</td><td><code>brew install svt-av1</code></td><td><code>sudo apt install svt-av1</code></td></tr>
+      <tr><td>VapourSynth</td><td>official installer</td><td><code>brew install vapoursynth</code></td><td><code>sudo apt install vapoursynth</code></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">After installing, you may need to close and reopen the app so it sees the new tools.</p>
+</div>
+
+<div class="panel">
+  <h3>Step 2 — Make your first encode</h3>
+  <ol>
+    <li>Click <a href="/start">New encode</a>.</li>
+    <li><strong>Browse</strong> to your video file.</li>
+    <li>Pick a <strong>quality</strong>: Draft (smallest), Balanced (recommended), or Archive (best).</li>
+    <li>Leave <strong>“test first”</strong> ticked — it encodes a short section so you can check the
+        result in minutes instead of waiting for the whole thing.</li>
+    <li>Press <strong>Start encode</strong>.</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h3>Step 3 — Watch it run</h3>
+  <p>The job page shows a progress bar and a live log. Scenes are encoded one chunk at a time, so the
+     bar moves in steps and a single scene may sit still for a while — that's expected. You can close
+     the tab; the encode keeps going. Come back any time from the dashboard.</p>
+</div>
+
+<div class="panel">
+  <h3>Step 4 — Get your file</h3>
+  <p>When the status turns <span class="badge done">done</span>, open <strong>Outputs</strong> to
+     preview, play, or download the finished video and see how much smaller it got.</p>
+</div>
+
+<div class="panel">
+  <h3>If something looks stuck or red</h3>
+  <ul>
+    <li>Re-run the <a href="/setup">Setup check</a> — a red row tells you what to install.</li>
+    <li>A scene can take a long time; “encoding” isn't frozen even if the number doesn't change.</li>
+    <li>If a job fails, the red message on the job page says why.</li>
+  </ul>
+</div>
+{% endblock %}

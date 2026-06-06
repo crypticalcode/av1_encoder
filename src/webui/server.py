@@ -9,9 +9,12 @@ from fastapi.staticfiles import StaticFiles
 
 from . import db, settings
 from .routes import config as config_routes
+from .routes import files as files_routes
 from .routes import jobs as jobs_routes
 from .routes import preview as preview_routes
+from .routes import setup as setup_routes
 from .routes import stream as stream_routes
+from .routes import wizard as wizard_routes
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -21,7 +24,10 @@ def create_app() -> FastAPI:
     app = FastAPI(title="AV1 Encoder Web UI")
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
-    # config router first so /jobs/new and POST /jobs win over /jobs/{job_id:int}.
+    # config/wizard routers first so /jobs/new, /start, /setup win over /jobs/{job_id:int}.
+    app.include_router(setup_routes.router)
+    app.include_router(wizard_routes.router)
+    app.include_router(files_routes.router)
     app.include_router(config_routes.router)
     app.include_router(jobs_routes.router)
     app.include_router(stream_routes.router)

@@ -8,6 +8,22 @@ from typing import Any
 
 from . import db
 
+# Plain-language explanation of the current stage, for non-technical users.
+_EXPLAINERS = {
+    "queued": "Waiting in the queue to start.",
+    "starting": "Getting things ready…",
+    "detecting scenes": "Finding the scene cuts in your video…",
+    "encoding": (
+        "Encoding scenes. The bar advances once per scene — a single scene can take a "
+        "while, so it may look paused. That's normal."
+    ),
+    "merging": "Joining the encoded scenes into the final file…",
+    "done": "Finished! Your file is ready.",
+    "failed": "Something went wrong. See the details below.",
+    "cancelled": "This encode was cancelled.",
+    "cancelling": "Cancelling…",
+}
+
 
 def job_view(row: sqlite3.Row) -> dict[str, Any]:
     status = row["status"]
@@ -29,8 +45,10 @@ def job_view(row: sqlite3.Row) -> dict[str, Any]:
         label = status
 
     outputs = json.loads(row["output_paths"]) if row["output_paths"] else []
+    explainer = _EXPLAINERS.get(row["current_stage"] or "", "")
 
     return {
+        "explainer": explainer,
         "id": row["id"],
         "name": row["name"] or f"job {row['id']}",
         "status": status,

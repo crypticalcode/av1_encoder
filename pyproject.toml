@@ -16,6 +16,8 @@ dependencies = [
 av1-encode = "encoder.main:cli"
 av1-web = "webui.server:main"
 av1-worker = "webui.worker:main"
+av1-start = "webui.launcher:main"
+av1-doctor = "webui.doctor:main"
 
 [tool.pytest.ini_options]
 pythonpath = [ "src" ]

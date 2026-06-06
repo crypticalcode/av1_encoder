@@ -17,7 +17,8 @@ def test_healthz(client):
 
 
 def test_dashboard_empty(client):
-    assert "No jobs yet" in client.get("/").text
+    # Empty dashboard shows the welcome card, not a bare table.
+    assert "Welcome to the AV1 Encoder" in client.get("/").text
 
 
 def test_new_form_renders_fields(client):

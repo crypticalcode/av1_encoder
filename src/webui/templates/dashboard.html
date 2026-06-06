@@ -1,10 +1,32 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · AV1 Encoder{% endblock %}
 {% block content %}
+
+{% if not ready %}
+<div class="panel banner-warn">
+  <strong>Setup isn't finished.</strong>
+  Some tools needed for encoding are missing.
+  <a class="btn" href="/setup">Finish setup</a>
+</div>
+{% endif %}
+
+{% if not has_jobs %}
+<div class="panel welcome">
+  <h2>Welcome to the AV1 Encoder 👋</h2>
+  <p class="muted">This turns your videos into small, high-quality AV1 files. No terminal, no
+    config files — just pick a video and go.</p>
+  {% if ready %}
+    <a class="btn primary" href="/start">Create your first encode</a>
+  {% else %}
+    <a class="btn primary" href="/setup">Finish setup first</a>
+  {% endif %}
+  <a class="btn" href="/help">Read the guide</a>
+</div>
+{% else %}
 <div class="panel">
   <div style="display:flex; align-items:center;">
     <h2 style="margin:0;">Queue &amp; history</h2>
-    <a class="btn primary" style="margin-left:auto;" href="/jobs/new">New encode</a>
+    <a class="btn primary" style="margin-left:auto;" href="/start">New encode</a>
   </div>
   <table style="margin-top:1rem;">
     <thead>
@@ -13,7 +35,10 @@
     <tbody id="job-rows">{% include "_job_rows.html" %}</tbody>
   </table>
 </div>
+{% endif %}
 {% endblock %}
 {% block scripts %}
+{% if has_jobs %}
 <script>AV1.startDashboardPolling(document.getElementById('job-rows'), '/jobs/rows', 2000);</script>
+{% endif %}
 {% endblock %}

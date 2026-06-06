@@ -1,0 +1,113 @@
+# Packaged defaults for av1-encoder.
+#
+# These are the base values that every job starts from. A job's own
+# settings.toml (and CLI flags) are merged on top, so this file only needs
+# sensible, machine-independent defaults. Per-job paths (input, output_dir,
+# temp_dir, log_file) are supplied by the caller and intentionally omitted here.
+
+[general]
+workers = 1
+concurrent_scenes = 4
+strict_errors = true
+scene_threshold = 27.0
+scene_show_progress = true
+min_scene_len = 0
+log_level = "INFO"
+# Output mode: 'archive' (MKV/copy) or 'web' (WebM/Opus)
+output_mode = "web"
+
+[pipeline]
+input_glob = "*.mkv"
+scene_file_suffix = "_scenes.json"
+scene_output_extension = "mkv"
+script_extension = "vpy"
+intermediate_extension = "mkv"
+merged_suffix = "_AV1_Merged"
+
+[video]
+# Deinterlacer: '', 'bob', 'qtgmc'   Denoiser: 'none', 'qtgmc', 'knlmeans', 'smdegrain'
+deinterlacer = ""
+denoiser = "none"
+photon_noise = 0
+autocrop = false
+
+    [video.denoise_settings]
+    qtgmc_ezdenoise = 1.2
+    qtgmc_preset = "Slower"
+    qtgmc_noise_preset = "Slower"
+    h = 1.5
+    tr = 2
+    thsad = 200
+    a = 2
+    d = 2
+
+    # Encoder parameters (SVT-AV1). Any key here is passed as --key value.
+    [video.params]
+    preset = 6
+    tune = 0
+    enable-variance-boost = 1
+
+    [video.deinterlace_settings]
+    preset = "Slower"
+    tff = true
+    fpsdivisor = 1
+
+[mux]
+keep_subtitles = false
+keep_chapters = false
+keep_attachments = false
+
+[audio]
+languages = ["eng"]
+codec = "libopus"
+bitrate = "128k"
+channels = 0
+channel_layout = "stereo"
+loudnorm = "I=-16:TP=-1.5:LRA=11"
+force_layout_fix = false
+layout_options = "7.1|5.1|stereo"
+
+[tools.av1an]
+executable = "av1an"
+encoder = "svt-av1"
+tile_auto = true
+chunk_method = "hybrid"
+split_method = "none"
+extra_split = 0
+chunk_order = "random"
+keep = true
+verbose = false
+probe_video_params = "copy"
+
+[tools.cropdetect]
+ffmpeg = "ffmpeg"
+start_time = "60"
+frames = 100
+filter = "cropdetect"
+format = "null"
+
+[tools.vspipe]
+executable = "vspipe"
+container = "y4m"
+
+[tools.ffmpeg]
+executable = "ffmpeg"
+
+[tools.ffv1]
+codec = "ffv1"
+coder = "1"
+context = "1"
+
+[tools.concat]
+format = "concat"
+safe = "0"
+codec = "copy"
+
+[vapoursynth]
+plugin_env = "APPDATA"
+plugin_subdir = "VapourSynth/plugins64"
+bestsource_plugin = "bestsource.dll"
+ffms2_plugin = "ffms2.dll"
+lsmash_plugin = "LSMASHSource.dll"
+knlmeans_plugin = "KNLMeansCL.dll"
+resize_filter = "Spline36"

@@ -177,6 +177,19 @@ class ValidationResult:
     message: str | None = None
 
 
+def validate_config(config: dict[str, Any]) -> ValidationResult:
+    """Serialize a config dict to a temp file and validate it (see :func:`validate`)."""
+    import tempfile
+
+    with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False, encoding="utf-8") as tmp:
+        tmp.write(to_toml(config))
+        tmp_path = Path(tmp.name)
+    try:
+        return validate(tmp_path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def validate(config_path: Path) -> ValidationResult:
     """Best-effort validation via the encoder's own ``load_config``.
 

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Setup · AV1 Encoder{% endblock %}
+{% block content %}
+<div class="panel">
+  <h2>Setup check</h2>
+  {% if ready %}
+    <p class="ok-text">✓ Everything needed to encode is installed. You're ready to go.</p>
+    <a class="btn primary" href="/start">Create your first encode</a>
+  {% else %}
+    <p class="notice">Some pieces are missing. Install the items marked
+      <span class="badge failed">missing</span> below, then press Re-check.
+      You only have to do this once.</p>
+    <a class="btn" href="/setup">Re-check</a>
+  {% endif %}
+  <p class="muted" style="margin-top:.6rem;">{{ passed }} / {{ total }} checks passed.</p>
+</div>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>Check</th><th>Status</th><th>Details &amp; how to fix</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td>
+          {% if r.ok %}<span class="badge done">ok</span>
+          {% else %}<span class="badge failed">missing</span>{% endif %}
+        </td>
+        <td>
+          <span class="muted">{{ r.detail }}</span>
+          {% if not r.ok and r.fix.text %}
+            <div class="fix"><code>{{ r.fix.text }}</code>
+              {% if r.fix.url %}<a href="{{ r.fix.url }}" target="_blank" rel="noopener">official install guide ↗</a>{% endif %}
+            </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel muted">
+  <p>New here? The <a href="/help">getting-started guide</a> walks through
+     installing each tool step by step.</p>
+</div>
+{% endblock %}

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from .. import db, presenters
+from .. import db, doctor, presenters
 from .. import jobs as jobs_mod
 from ..auth import get_current_user
 from ..templating import templates
@@ -19,7 +19,11 @@ def _views():
 
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, _user=Depends(get_current_user)):
-    return templates.TemplateResponse(request, "dashboard.html", {"jobs": _views()})
+    views = _views()
+    ready = doctor.summary(doctor.run_checks())["ready"]
+    return templates.TemplateResponse(
+        request, "dashboard.html", {"jobs": views, "ready": ready, "has_jobs": bool(views)}
+    )
 
 
 @router.get("/jobs/rows", response_class=HTMLResponse)

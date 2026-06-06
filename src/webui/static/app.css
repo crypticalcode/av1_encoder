@@ -45,3 +45,35 @@ input[type=text], input[type=number] { width: 100%; padding: .35rem .5rem; backg
 .notice { color: var(--warn); }
 .muted { color: var(--muted); }
 .row-actions { display: flex; gap: .4rem; }
+
+/* Onboarding */
+.banner-warn { border-color: var(--warn); display: flex; align-items: center; gap: .8rem; }
+.banner-warn .btn { margin-left: auto; }
+.welcome { text-align: center; padding: 2rem; }
+.welcome h2 { margin-top: 0; }
+.welcome .btn { margin: .3rem; }
+.ok-text { color: var(--ok); font-weight: 600; }
+.explainer { background: rgba(88,166,255,.08); border-left: 3px solid var(--accent);
+  padding: .5rem .8rem; border-radius: 4px; }
+.fix { margin-top: .4rem; }
+.fix code { display: inline-block; background: #0b0d11; border: 1px solid var(--border);
+  border-radius: 4px; padding: .15rem .4rem; margin-right: .5rem; }
+code { font-family: ui-monospace, monospace; }
+.choice { display: block; padding: .45rem .2rem; cursor: pointer; }
+.choice input { margin-right: .5rem; }
+
+/* File picker modal */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex;
+  align-items: center; justify-content: center; z-index: 50; }
+.modal[hidden] { display: none; }
+.modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  width: min(640px, 92vw); max-height: 80vh; display: flex; flex-direction: column; }
+.modal-head { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem;
+  border-bottom: 1px solid var(--border); }
+.modal-head .btn { margin-left: auto; }
+.browse-path { padding: .5rem 1rem; font: 12px ui-monospace, monospace; word-break: break-all; }
+.browse-list { list-style: none; margin: 0; padding: 0 0 .6rem; overflow: auto; }
+.browse-list li { padding: .4rem 1rem; cursor: pointer; }
+.browse-list li:hover { background: #21262d; }
+.browse-file { color: var(--accent); }
+.browse-dir { color: var(--fg); }

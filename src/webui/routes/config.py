@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import tempfile
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -59,14 +56,7 @@ async def create_job(request: Request, _user=Depends(get_current_user)):
 
     # Validate the merged config before queueing (best-effort: skipped when the
     # encoder's defaults.toml is not installed).
-    with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False, encoding="utf-8") as tmp:
-        tmp.write(config_form.to_toml(config))
-        tmp_path = Path(tmp.name)
-    try:
-        result = config_form.validate(tmp_path)
-    finally:
-        tmp_path.unlink(missing_ok=True)
-
+    result = config_form.validate_config(config)
     if not result.ok:
         return _render_form(request, form=raw, submitted=True, error=result.message)
 

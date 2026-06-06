@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}New encode · AV1 Encoder{% endblock %}
+{% block content %}
+<div class="panel">
+  <h2>Create your first encode</h2>
+  <p class="muted">Three quick choices and you're done. You can fine-tune everything later
+    in <a href="/jobs/new">advanced mode</a>.</p>
+  {% if error %}<p class="error">⚠ {{ error }}</p>{% endif %}
+
+  <form method="post" action="/start">
+    <fieldset>
+      <legend>1 · Choose your video</legend>
+      <div class="field">
+        <label for="input">Video file</label>
+        <div style="display:flex; gap:.5rem;">
+          <input type="text" id="input" name="input" value="{{ form.get('input', '') }}"
+                 placeholder="No file chosen yet" readonly style="flex:1;">
+          <button type="button" class="btn" onclick="AV1.openFilePicker('input')">Browse…</button>
+        </div>
+        <small>Pick the video you want to convert to AV1.</small>
+      </div>
+      <div class="field">
+        <label for="__name">Name (optional)</label>
+        <input type="text" id="__name" name="__name" value="{{ form.get('__name', '') }}"
+               placeholder="e.g. holiday clip">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2 · Choose quality</legend>
+      {% for key, preset in presets.items() %}
+      <label class="choice">
+        <input type="radio" name="quality" value="{{ key }}"
+               {% if form.get('quality', 'balanced') == key %}checked{% endif %}>
+        {{ preset.label }}
+      </label>
+      {% endfor %}
+    </fieldset>
+
+    <fieldset>
+      <legend>3 · Test first (recommended)</legend>
+      <label class="choice">
+        <input type="checkbox" name="test_run" {% if form.get('test_run') %}checked{% endif %}>
+        Encode just a short test section first, so you can check the result before
+        committing to the full (possibly multi-hour) encode.
+      </label>
+    </fieldset>
+
+    <div style="margin-top:1rem; display:flex; gap:.6rem;">
+      <button class="btn primary" type="submit">Start encode</button>
+      <a class="btn" href="/">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% include "_browse_modal.html" %}
+{% endblock %}

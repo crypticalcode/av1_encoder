@@ -35,4 +35,57 @@ function startJobStreams(jobId, progressUrl, logUrl) {
   }
 }
 
-window.AV1 = { startDashboardPolling, startJobStreams };
+// File picker: browse server folders/videos and drop the chosen path into a field.
+let _pickerTargetId = null;
+
+async function _renderBrowse(path) {
+  const res = await fetch("/api/browse" + (path ? "?path=" + encodeURIComponent(path) : ""));
+  if (!res.ok) return;
+  const data = await res.json();
+  document.getElementById("browse-current").textContent = data.current;
+  const list = document.getElementById("browse-list");
+  list.innerHTML = "";
+
+  if (data.parent) {
+    const up = document.createElement("li");
+    up.className = "browse-dir";
+    up.textContent = "⬆ up one level";
+    up.onclick = () => _renderBrowse(data.parent);
+    list.appendChild(up);
+  }
+  if (data.entries.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "muted";
+    empty.textContent = "(no folders or video files here)";
+    list.appendChild(empty);
+  }
+  for (const entry of data.entries) {
+    const li = document.createElement("li");
+    if (entry.is_dir) {
+      li.className = "browse-dir";
+      li.textContent = "📁 " + entry.name;
+      li.onclick = () => _renderBrowse(entry.path);
+    } else {
+      li.className = "browse-file";
+      li.textContent = "🎬 " + entry.name;
+      li.onclick = () => {
+        if (_pickerTargetId) document.getElementById(_pickerTargetId).value = entry.path;
+        closeFilePicker();
+      };
+    }
+    list.appendChild(li);
+  }
+}
+
+function openFilePicker(targetId) {
+  _pickerTargetId = targetId;
+  document.getElementById("browse-modal").hidden = false;
+  const cur = document.getElementById(targetId).value;
+  _renderBrowse(cur ? cur.replace(/[\\/][^\\/]*$/, "") : null);
+}
+
+function closeFilePicker() {
+  document.getElementById("browse-modal").hidden = true;
+}
+
+window.AV1 = { startDashboardPolling, startJobStreams, openFilePicker, closeFilePicker };

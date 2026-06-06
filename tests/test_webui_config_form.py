@@ -77,10 +77,22 @@ def test_bad_number_raises_form_error(webui_env):
         raise AssertionError("expected FormError")
 
 
-def test_validate_skips_when_defaults_missing(webui_env, tmp_path):
-    # defaults.toml is not shipped, so validation degrades gracefully.
-    cfg_path = tmp_path / "s.toml"
-    cfg_path.write_text(config_form.to_toml({"general": {"output_mode": "web"}}), encoding="utf-8")
-    result = config_form.validate(cfg_path)
+def test_validate_ok_with_packaged_defaults(webui_env):
+    # defaults.toml ships with the package, so a normal config validates cleanly.
+    result = config_form.validate_config({"general": {"output_mode": "web"}})
+    assert result.ok is True
+    assert result.skipped is False
+
+
+def test_validate_skips_when_defaults_missing(webui_env, monkeypatch):
+    # If defaults.toml is absent (broken install), validation degrades gracefully.
+    from encoder import config as encoder_config
+    from encoder.aspects import EncoderError
+
+    def boom(_args):
+        raise EncoderError("config defaults_missing path=/nope/defaults.toml")
+
+    monkeypatch.setattr(encoder_config, "load_config", boom)
+    result = config_form.validate_config({"general": {"output_mode": "web"}})
     assert result.ok is True
     assert result.skipped is True
